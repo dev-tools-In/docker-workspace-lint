@@ -4,10 +4,10 @@ Find workspace `package.json` files your Dockerfile forgets to `COPY` before ins
 
 [![npm version](https://img.shields.io/npm/v/docker-workspace-lint.svg)](https://www.npmjs.com/package/docker-workspace-lint)
 [![npm downloads](https://img.shields.io/npm/dm/docker-workspace-lint.svg)](https://www.npmjs.com/package/docker-workspace-lint)
-[![CI](https://github.com/vjymisal0/docker-workspace-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/vjymisal0/docker-workspace-lint/actions/workflows/ci.yml)
+[![CI](https://github.com/dev-tools-In/docker-workspace-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/dev-tools-In/docker-workspace-lint/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[Source on GitHub](https://github.com/vjymisal0/docker-workspace-lint) · [Report an issue](https://github.com/vjymisal0/docker-workspace-lint/issues)
+[Source on GitHub](https://github.com/dev-tools-In/docker-workspace-lint) · [Report an issue](https://github.com/dev-tools-In/docker-workspace-lint/issues)
 
 Monorepo Dockerfiles often copy each `package.json` by hand so Docker can cache the install layer. Then someone adds a workspace, forgets the `COPY` line, and the image breaks. **docker-workspace-lint** finds the missing lines without running Docker, and can add them.
 
@@ -102,7 +102,7 @@ If you can use `COPY --parents packages/*/package.json ./`, new workspaces are p
 
 ## Limits
 
-It reads files and does not run your build, so it does not see files created by scripts. It does not check tools other than npm, pnpm, Yarn and Bun. The rules and the measurements behind them are in [docs/design.md](https://github.com/vjymisal0/docker-workspace-lint/blob/main/docs/design.md).
+It reads files and does not run your build, so it does not see files created by scripts. It does not check tools other than npm, pnpm, Yarn and Bun. The rules and the measurements behind them are in [docs/design.md](https://github.com/dev-tools-In/docker-workspace-lint/blob/main/docs/design.md).
 
 Requires Node.js 20 or newer.
 

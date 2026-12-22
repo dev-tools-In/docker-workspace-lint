@@ -10,11 +10,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/vjymisal0/docker-workspace-lint.git"
+    "url": "git+https://github.com/dev-tools-In/docker-workspace-lint.git"
   },
-  "homepage": "https://github.com/vjymisal0/docker-workspace-lint#readme",
+  "homepage": "https://github.com/dev-tools-In/docker-workspace-lint#readme",
   "bugs": {
-    "url": "https://github.com/vjymisal0/docker-workspace-lint/issues"
+    "url": "https://github.com/dev-tools-In/docker-workspace-lint/issues"
   },
   "keywords": [
     "dockerfile",
