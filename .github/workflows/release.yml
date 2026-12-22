@@ -1,0 +1,46 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write # create the GitHub release
+  id-token: write # npm provenance
+  packages: write # mirror to GitHub Packages
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Verify SemVer tag
+        shell: bash
+        run: |
+          package_version=$(node -p "require('./package.json').version")
+          tag_version="${GITHUB_REF_NAME#v}"
+          test "$package_version" = "$tag_version" || {
+            echo "Tag v$tag_version does not match package.json version $package_version"
+            exit 1
+          }
+      - name: Install dependencies
+        run: if [ -f package-lock.json ]; then npm ci; else npm install --no-package-lock; fi
+      - run: npm test
+      - name: Security audit
+        run: npm audit --omit=dev --audit-level=high
+      # Trusted publishing: npm exchanges the GitHub OIDC token, no NPM_TOKEN needed.
+      - name: Publish with provenance
+        run: npm publish --provenance --access public
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/create-github-release.sh
+      - name: Mirror to GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/mirror-to-github-packages.sh

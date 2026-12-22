@@ -1,0 +1,56 @@
+{
+  "name": "docker-workspace-lint",
+  "version": "0.1.0",
+  "description": "Find workspace package.json files your Dockerfile forgets to COPY before npm, pnpm, Yarn or Bun install.",
+  "license": "MIT",
+  "author": {
+    "name": "Vijay Misal",
+    "email": "misalvijay153@gmail.com",
+    "url": "https://github.com/vjymisal0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vjymisal0/docker-workspace-lint.git"
+  },
+  "homepage": "https://github.com/vjymisal0/docker-workspace-lint#readme",
+  "bugs": {
+    "url": "https://github.com/vjymisal0/docker-workspace-lint/issues"
+  },
+  "keywords": [
+    "dockerfile",
+    "docker",
+    "monorepo",
+    "workspaces",
+    "pnpm-workspace",
+    "pnpm",
+    "npm-workspaces",
+    "yarn-workspaces",
+    "bun",
+    "lint",
+    "ci",
+    "cli"
+  ],
+  "type": "commonjs",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "bin": {
+    "docker-workspace-lint": "bin/docker-workspace-lint.js"
+  },
+  "files": [
+    "bin/docker-workspace-lint.js",
+    "lib/",
+    "index.js",
+    "index.d.ts",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "funding": [
+    "https://github.com/sponsors/vjymisal0",
+    "https://buymeacoffee.com/vjymisal0"
+  ]
+}
