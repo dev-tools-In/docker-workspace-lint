@@ -80,3 +80,18 @@ test('cli exits 2 with a message for bad input', (t) => {
   assert.match(cli(root, '--help').stdout, /Usage/);
   assert.equal(cli(root, '--version').stdout.trim(), require('../package.json').version);
 });
+
+test('adds each line once when a Dockerfile is named twice', (t) => {
+  const root = project(t, { ...repo, Dockerfile: broken });
+  const report = fix({ root, files: ['Dockerfile', './Dockerfile'] });
+  assert.deepEqual(report.fixed, [{ file: 'Dockerfile', added: 1 }]);
+  assert.deepEqual(report.dockerfiles, ['Dockerfile']);
+  assert.equal(read(root).match(/packages\/ui\/package\.json/g).length, 1);
+});
+
+test('leaves the other lines alone when line endings are mixed', (t) => {
+  const mixed = broken.replace('\n', '\r\n');
+  const root = project(t, { ...repo, Dockerfile: mixed });
+  fix({ root });
+  assert.equal(read(root).replace(/COPY --chown=node:node packages.*\r?\n/, ''), mixed);
+});

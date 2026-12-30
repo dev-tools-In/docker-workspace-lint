@@ -1,6 +1,6 @@
 {
   "name": "docker-workspace-lint",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Find workspace package.json files your Dockerfile forgets to COPY before npm, pnpm, Yarn or Bun install.",
   "license": "MIT",
   "author": {
@@ -12,7 +12,7 @@
     "type": "git",
     "url": "git+https://github.com/dev-tools-In/docker-workspace-lint.git"
   },
-  "homepage": "https://github.com/dev-tools-In/docker-workspace-lint#readme",
+  "homepage": "https://docker-workspace-lint.vijaymisal.tech",
   "bugs": {
     "url": "https://github.com/dev-tools-In/docker-workspace-lint/issues"
   },

@@ -7,7 +7,7 @@ Find workspace `package.json` files your Dockerfile forgets to `COPY` before ins
 [![CI](https://github.com/dev-tools-In/docker-workspace-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/dev-tools-In/docker-workspace-lint/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[Source on GitHub](https://github.com/dev-tools-In/docker-workspace-lint) · [Report an issue](https://github.com/dev-tools-In/docker-workspace-lint/issues)
+[Website with a live demo](https://docker-workspace-lint.vijaymisal.tech) · [Source on GitHub](https://github.com/dev-tools-In/docker-workspace-lint) · [Report an issue](https://github.com/dev-tools-In/docker-workspace-lint/issues)
 
 Monorepo Dockerfiles often copy each `package.json` by hand so Docker can cache the install layer. Then someone adds a workspace, forgets the `COPY` line, and the image breaks. **docker-workspace-lint** finds the missing lines without running Docker, and can add them.
 
@@ -49,8 +49,9 @@ Each package manager reacts differently, so the rules differ too. These results 
 
 ## What it understands
 
-- `COPY` and `ADD` with globs, `--parents`, `--exclude`, `--from` and heredocs
+- `COPY` and `ADD` with globs, quoted paths, `--parents`, `--exclude` and `--from`
 - Multi-stage builds, `WORKDIR`, `ARG` and `ENV`, bind mounts and `.dockerignore`
+- Installs inside `sh -c "..."` and heredocs
 - Filtered installs such as `pnpm install --filter web...` and `npm ci -w web`
 - A workspace that is used after the install, for example `npm run build -w api`, but was not installed
 

@@ -298,3 +298,75 @@ test('an ignored workspace does not pull in its dependencies either', (t) => {
   assert.deepEqual(missing(run(t, 'pnpm', file)), ['@x/tokens', '@x/ui']);
   assert.deepEqual(missing(run(t, 'pnpm', file, { ignore: ['@x/web'] })), []);
 });
+
+test('text that only looks like a heredoc does not hide the rest of the Dockerfile', (t) => {
+  const tail = [...PNPM_HEAD, WEB, UI, 'RUN pnpm install --frozen-lockfile'];
+  for (const line of ['RUN cat <<<hello', 'RUN echo $((1<<FLAGS))', 'RUN echo "a <<b"', 'RUN echo 1 << BITS']) {
+    assert.deepEqual(missing(run(t, 'pnpm', ['FROM node', line, ...tail])), ['@x/tokens'], line);
+  }
+  assert.deepEqual(missing(run(t, 'pnpm', ['FROM node', 'RUN <<END-OF', 'echo hi', 'END-OF', ...tail])), ['@x/tokens']);
+  assert.deepEqual(missing(run(t, 'pnpm', [...tail.slice(0, -1), 'RUN <<"END-OF"', 'pnpm install', 'END-OF'])), ['@x/tokens']);
+});
+
+test('reads quoted paths in COPY, as Docker does', (t) => {
+  const head = ['FROM node', 'WORKDIR /app', 'COPY "package.json" \'pnpm-workspace.yaml\' "./"', 'ARG APP=web', 'COPY "apps/${APP}/package.json" "./apps/$APP/"', UI];
+  const report = run(t, 'pnpm', [...head.slice(0, -1), 'RUN pnpm install --frozen-lockfile']);
+  assert.deepEqual(missing(report), ['@x/tokens', '@x/ui']);
+  assert.equal(report.findings[0].fix.lines[1], 'COPY packages/ui/package.json ./packages/ui/');
+  assert.deepEqual(missing(run(t, 'pnpm', [...head, TOKENS, 'RUN pnpm install --frozen-lockfile'])), []);
+});
+
+test('finds an install inside sh -c', (t) => {
+  for (const command of ['sh -c "pnpm install"', "bash -lc 'corepack enable && pnpm install'", '["/bin/sh", "-c", "pnpm install"]']) {
+    const report = run(t, 'pnpm', [...PNPM_HEAD, WEB, UI, `RUN ${command}`]);
+    assert.deepEqual(missing(report), ['@x/tokens'], command);
+    assert.equal(report.findings[0].command.endsWith('pnpm install'), true);
+  }
+});
+
+test('a pattern that can never match does not stop the check', (t) => {
+  const report = run(t, 'pnpm', [...PNPM_HEAD, WEB, UI, 'RUN pnpm install', 'COPY apps/web/app/[user-id] ./routes/']);
+  assert.deepEqual(missing(report), ['@x/tokens']);
+});
+
+test('Docker does not expand braces in COPY or .dockerignore', (t) => {
+  const copied = run(t, 'pnpm', [...PNPM_HEAD, WEB, TOKENS, 'COPY packages/{ui,config}/package.json packages/ui/', 'RUN pnpm install --frozen-lockfile']);
+  assert.deepEqual(missing(copied), ['@x/ui']);
+  const ignored = run(t, 'pnpm', [...PNPM_HEAD, WEB, UI, TOKENS, 'RUN pnpm install --frozen-lockfile'], { extra: { '.dockerignore': 'packages/{ui,tokens}\n' } });
+  assert.deepEqual(missing(ignored), []);
+});
+
+test('reads nested defaults, and notes a variable form it does not know', (t) => {
+  const file = (source) => [...PNPM_HEAD, WEB, TOKENS, 'ARG DIR=ui/', 'ARG NAME=ui', `COPY packages/${source}/package.json packages/ui/`, 'RUN pnpm install --frozen-lockfile'];
+  assert.deepEqual(run(t, 'pnpm', file('${NOPE:-${NAME}}')).findings, []);
+  for (const source of ['${DIR%/}', '${NOPE:-${ALSO_NOPE}}', '${NOPE:-$ALSO_NOPE}']) {
+    const report = run(t, 'pnpm', file(source));
+    assert.deepEqual(report.findings, [], source);
+    assert.equal(report.notes.length, 1, source);
+  }
+});
+
+test('NODE_ENV=production in front of pnpm install skips devDependencies', (t) => {
+  const extra = { 'packages/ui/package.json': { name: '@x/ui', devDependencies: { '@x/tokens': 'workspace:*' } } };
+  assert.deepEqual(missing(run(t, 'pnpm', [...PNPM_HEAD, WEB, UI, 'RUN NODE_ENV=production pnpm install'], { extra })), []);
+});
+
+test('explains a manifest or an option of the wrong type', (t) => {
+  const file = [...PNPM_HEAD, WEB, 'RUN pnpm install'];
+  assert.throws(() => run(t, 'pnpm', file, { extra: { 'packages/ui/package.json': 'null' } }), /packages\/ui\/package\.json must contain a JSON object/);
+  assert.throws(() => run(t, 'npm', file, { extra: { 'package.json': { workspaces: ['apps/*', 1] } } }), /workspaces in package\.json must be a list of strings/);
+  assert.throws(() => run(t, 'pnpm', file, { ignore: '@x/ui' }), /"ignore" must be an array of strings/);
+  assert.throws(() => run(t, 'pnpm', file, { files: 'Dockerfile' }), /"files" must be an array of strings/);
+  assert.deepEqual(missing(run(t, 'pnpm', file, { buildArgs: null, ignore: null, files: null })), ['@x/tokens', '@x/ui']);
+  const report = run(t, 'pnpm', file, { extra: { 'packages/ui/package.json': { name: 5 } }, strict: true });
+  assert.ok(missing(report).includes('packages/ui'));
+});
+
+test('stays fast with a long Dockerfile and a repetitive pattern', (t) => {
+  const deep = 'packages/ui/' + 'a/'.repeat(14) + 'package.json';
+  const extra = { [deep]: { name: 'deep' }, 'pnpm-workspace.yaml': 'packages:\n  - apps/*\n  - packages/**\n', '.dockerignore': '**/'.repeat(16) + 'zz\n' };
+  const start = Date.now();
+  const report = run(t, 'pnpm', [...PNPM_HEAD, WEB, UI, TOKENS, 'RUN pnpm install', ...Array(20000).fill('RUN cd apps/web && node a.js')], { extra });
+  assert.deepEqual(missing(report), []);
+  assert.ok(Date.now() - start < 3000, `took ${Date.now() - start} ms`);
+});
